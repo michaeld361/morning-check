@@ -1,0 +1,2078 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description"
+    content="The Morning Check — an interactive experience about the quiet power of daily rituals. Created for Mental Health Awareness Week 2026.">
+  <meta name="theme-color" content="#ffffff">
+  <meta property="og:title" content="The Morning Check">
+  <meta property="og:description"
+    content="Every morning, rain or shine. An interactive experience about the quiet power of showing up.">
+  <meta property="og:type" content="website">
+  <title>The Morning Check</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap');
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      overflow: hidden;
+      background: #ffffff;
+      cursor: none;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    body.experience-active {
+      overflow: hidden;
+    }
+
+    /* Hide editorial content by default — show only when scrolling is unlocked */
+    #experience-anchor,
+    .editorial {
+      display: none;
+    }
+
+    body.scrollable #experience-anchor,
+    body.scrollable .editorial {
+      display: block;
+    }
+
+    /* Hide intro overlay when experience is active */
+    body.experience-active #content-overlay {
+      display: none;
+    }
+
+    /* ─── DEVICE GATE ────────────────────────────────────── */
+    #device-gate {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 9999;
+      background: #0e110f;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      text-align: center;
+    }
+
+    .gate-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 300;
+      font-style: italic;
+      font-size: 1.3rem;
+      color: rgba(210, 215, 210, 0.65);
+      letter-spacing: 0.06em;
+      margin-bottom: 1.5rem;
+    }
+
+    .gate-message {
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 300;
+      font-size: 0.8rem;
+      color: rgba(170, 180, 175, 0.35);
+      letter-spacing: 0.04em;
+      line-height: 1.7;
+      max-width: 320px;
+    }
+
+    @media (max-width: 1024px),
+    (hover: none),
+    (pointer: coarse) {
+      #device-gate {
+        display: flex;
+      }
+
+      #preloader,
+      #rain-scene,
+      #bg-video-wrapper,
+      #experience-wrapper,
+      #content-overlay,
+      #plant-panel,
+      #the-turn,
+      #ending,
+      #atmosphere,
+      .rain-canvas,
+      #mist-layer,
+      #vignette,
+      #grain,
+      #cursor {
+        display: none !important;
+      }
+
+      body {
+        cursor: default;
+      }
+    }
+
+    /* ─── PRELOADER ──────────────────────────────────────── */
+    #preloader {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 600;
+      background: #0e110f;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 1.5s ease;
+    }
+
+    #preloader.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .preloader-text {
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 300;
+      font-style: italic;
+      font-size: clamp(0.9rem, 1.5vw, 1.15rem);
+      color: rgba(200, 208, 200, 0.4);
+      letter-spacing: 0.08em;
+      margin-bottom: 2.5rem;
+      opacity: 0;
+      transition: opacity 2s ease;
+    }
+
+    .preloader-text.visible {
+      opacity: 1;
+    }
+
+    .progress-track {
+      width: 180px;
+      height: 1px;
+      background: rgba(200, 208, 200, 0.08);
+      position: relative;
+      overflow: hidden;
+      opacity: 0;
+      transition: opacity 1.5s ease;
+    }
+
+    .progress-track.visible {
+      opacity: 1;
+    }
+
+    .progress-fill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      width: 0%;
+      background: rgba(200, 208, 200, 0.35);
+      transition: width 0.3s ease-out;
+    }
+
+    .progress-percent {
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 300;
+      font-size: 0.65rem;
+      letter-spacing: 0.15em;
+      color: rgba(200, 208, 200, 0.2);
+      margin-top: 1.2rem;
+      opacity: 0;
+      transition: opacity 1.5s ease;
+    }
+
+    .progress-percent.visible {
+      opacity: 1;
+    }
+
+    /* ─── CURSOR ────────────────────────────────────────── */
+    #cursor {
+      position: fixed;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: rgba(220, 225, 220, 0.15);
+      border: 1px solid rgba(220, 225, 220, 0.3);
+      pointer-events: none;
+      z-index: 500;
+      transform: translate(-50%, -50%);
+    }
+
+    /* ─── BACKGROUND VIDEO (INTRO LOOP) ────────────────── */
+    #bg-video-wrapper {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 80vw;
+      height: calc(80vw * 9 / 16);
+      z-index: 1;
+      overflow: hidden;
+      will-change: transform;
+      border-radius: 2px;
+      box-shadow: 0 4px 40px rgba(0, 0, 0, 0.08);
+    }
+
+    #bg-video {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 110%;
+      height: 110%;
+      object-fit: cover;
+      filter: brightness(0.75) contrast(1.08) saturate(0.8);
+    }
+
+    #bg-video-wrapper.hidden {
+      opacity: 0;
+      transition: opacity 2s ease;
+      pointer-events: none;
+    }
+
+    /* ─── EXPERIENCE VIDEO ─────────────────────────────── */
+    #experience-wrapper {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 80vw;
+      height: calc(80vw * 9 / 16);
+      z-index: 2;
+      overflow: hidden;
+      will-change: transform;
+      opacity: 0;
+      transition: opacity 1.2s ease;
+      border-radius: 2px;
+    }
+
+    #experience-wrapper.active {
+      opacity: 1;
+    }
+
+    /* ─── PAUSE DIMMING OVERLAY ──────────────────────────── */
+    #pause-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 8;
+      pointer-events: none;
+      background: rgba(8, 10, 9, 0);
+      transition: background 2.5s ease;
+    }
+
+    #pause-overlay.dimmed {
+      background: rgba(8, 10, 9, 0.3);
+    }
+
+    /* ─── CTA TRANSITION FLASH ─────────────────────────── */
+    #transition-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 3;
+      pointer-events: none;
+      background: #ffffff;
+      opacity: 0;
+      transition: opacity 0.8s ease;
+    }
+
+    #transition-overlay.active {
+      opacity: 1;
+    }
+
+    #experience-video {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 110%;
+      height: 110%;
+      object-fit: cover;
+      filter: brightness(0.78) contrast(1.06) saturate(0.85);
+    }
+
+    /* ─── ATMOSPHERIC LAYERS ───────────────────────────── */
+    #atmosphere {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 10;
+      pointer-events: none;
+      background: linear-gradient(180deg,
+          rgba(140, 150, 145, 0.12) 0%,
+          rgba(130, 140, 135, 0.06) 30%,
+          rgba(120, 130, 125, 0.04) 50%,
+          rgba(110, 120, 115, 0.08) 80%,
+          rgba(100, 110, 105, 0.15) 100%);
+      transition: opacity 1.5s ease;
+    }
+
+    /* Clip atmospheric layers to the video area */
+    #atmosphere,
+    .rain-canvas,
+    #mist-layer,
+    #vignette,
+    #grain,
+    #pause-overlay {
+      clip-path: inset(calc((100vh - (80vw * 9 / 16)) / 2) 10vw calc((100vh - (80vw * 9 / 16)) / 2) 10vw round 2px);
+    }
+
+    .rain-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      opacity: 0.7;
+    }
+
+    #rain-curtain {
+      z-index: 11;
+    }
+
+    #rain-far {
+      z-index: 12;
+    }
+
+    #rain-mid {
+      z-index: 13;
+    }
+
+    #rain-near {
+      z-index: 14;
+    }
+
+    #splashes {
+      z-index: 15;
+    }
+
+    #mist-layer {
+      position: fixed;
+      top: 0;
+      left: -5%;
+      width: 110%;
+      height: 100%;
+      z-index: 16;
+      pointer-events: none;
+    }
+
+    /* ─── VIGNETTE & GRAIN ─────────────────────────────── */
+    #vignette {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 50;
+      pointer-events: none;
+      background: radial-gradient(ellipse at center, transparent 35%, rgba(8, 10, 9, 0.6) 100%);
+    }
+
+    #grain {
+      position: fixed;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      z-index: 51;
+      pointer-events: none;
+      opacity: 0.03;
+      animation: grainShift 0.4s steps(1) infinite;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+    }
+
+    @keyframes grainShift {
+      0% {
+        transform: translate(0, 0);
+      }
+
+      20% {
+        transform: translate(-5%, -10%);
+      }
+
+      40% {
+        transform: translate(7%, -20%);
+      }
+
+      60% {
+        transform: translate(-10%, 5%);
+      }
+
+      80% {
+        transform: translate(3%, 15%);
+      }
+
+      100% {
+        transform: translate(0, 0);
+      }
+    }
+
+    /* ─── INTRO CONTENT ────────────────────────────────── */
+    #content-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      transition: opacity 2s ease;
+      background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 0.1) 40%, transparent 70%);
+    }
+
+    #content-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .intro-text {
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 300;
+      font-style: italic;
+      color: rgba(210, 215, 210, 0);
+      font-size: clamp(1.1rem, 2vw, 1.5rem);
+      letter-spacing: 0.08em;
+      text-align: center;
+      transition: color 3.5s ease;
+      margin-bottom: 3rem;
+      text-shadow: 0 1px 30px rgba(0, 0, 0, 0.6);
+    }
+
+    .intro-text.visible {
+      color: rgba(210, 215, 210, 0.7);
+    }
+
+    .cta-button {
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 400;
+      font-size: 0.8rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: rgba(200, 208, 200, 0.75);
+      background: rgba(200, 208, 200, 0.04);
+      border: 1px solid rgba(200, 208, 200, 0.12);
+      padding: 1rem 3rem;
+      cursor: none;
+      pointer-events: auto;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
+    }
+
+    .cta-button.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .cta-button:hover {
+      background: rgba(200, 208, 200, 0.08);
+      border-color: rgba(200, 208, 200, 0.25);
+      color: rgba(220, 225, 220, 0.9);
+    }
+
+    .audio-hint {
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 300;
+      font-size: 0.7rem;
+      letter-spacing: 0.06em;
+      color: rgba(200, 208, 200, 0.35);
+      margin-top: 1.5rem;
+      opacity: 0;
+      transition: opacity 1.5s ease;
+    }
+
+    .audio-hint.visible {
+      opacity: 1;
+    }
+
+    /* ─── PLANT DIAGNOSTIC PANEL ───────────────────────── */
+    #plant-panel {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.97);
+      z-index: 120;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 1.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    #plant-panel.visible {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+      pointer-events: auto;
+    }
+
+    .panel {
+      background: rgba(12, 16, 14, 0.8);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(150, 160, 155, 0.08);
+      border-radius: 2px;
+      padding: 2.8rem 3.5rem;
+      min-width: 360px;
+      max-width: 420px;
+    }
+
+    .panel-header {
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 400;
+      font-size: 0.6rem;
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      color: rgba(160, 170, 165, 0.4);
+      margin-bottom: 0.4rem;
+    }
+
+    .panel-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 300;
+      font-style: italic;
+      font-size: 1.15rem;
+      color: rgba(200, 210, 205, 0.65);
+      letter-spacing: 0.04em;
+      margin-bottom: 2.2rem;
+      padding-bottom: 1.4rem;
+      border-bottom: 1px solid rgba(150, 160, 155, 0.06);
+    }
+
+    .reading-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 0.7rem 0;
+      border-bottom: 1px solid rgba(150, 160, 155, 0.04);
+      opacity: 0;
+      transform: translateY(6px);
+      transition: all 0.6s ease;
+    }
+
+    .reading-row.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .reading-row:last-of-type {
+      border-bottom: none;
+    }
+
+    .reading-icon {
+      font-size: 0.75rem;
+      margin-right: 0.6rem;
+      opacity: 0.4;
+    }
+
+    .reading-label {
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 300;
+      font-size: 0.75rem;
+      color: rgba(170, 180, 175, 0.45);
+      letter-spacing: 0.04em;
+      display: flex;
+      align-items: center;
+    }
+
+    .reading-value {
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 400;
+      font-size: 1rem;
+      color: rgba(200, 210, 205, 0.75);
+      letter-spacing: 0.02em;
+      transition: all 0.8s ease;
+    }
+
+    .reading-value.highlight {
+      color: rgba(170, 210, 180, 0.85);
+    }
+
+    /* Step prompt buttons — inline in the panel */
+    .step-action {
+      margin-top: 1.6rem;
+      padding-top: 1.4rem;
+      border-top: 1px solid rgba(150, 160, 155, 0.06);
+      text-align: center;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: all 0.8s ease;
+    }
+
+    .step-action.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .step-btn {
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 400;
+      font-size: 0.7rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: rgba(200, 208, 200, 0.6);
+      background: rgba(200, 208, 200, 0.03);
+      border: 1px solid rgba(200, 208, 200, 0.1);
+      padding: 0.85rem 2.5rem;
+      cursor: none;
+      transition: all 0.5s ease;
+      backdrop-filter: blur(2px);
+      -webkit-backdrop-filter: blur(2px);
+    }
+
+    .step-btn:hover {
+      background: rgba(200, 208, 200, 0.07);
+      border-color: rgba(200, 208, 200, 0.22);
+      color: rgba(220, 225, 220, 0.85);
+    }
+
+    .step-btn:disabled {
+      opacity: 0.3;
+      pointer-events: none;
+    }
+
+    /* Status line */
+    .panel-status {
+      margin-top: 1.4rem;
+      padding-top: 1.2rem;
+      border-top: 1px solid rgba(150, 160, 155, 0.06);
+      opacity: 0;
+      transform: translateY(6px);
+      transition: all 0.8s ease;
+    }
+
+    .panel-status.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .status-text {
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 300;
+      font-style: italic;
+      font-size: 0.95rem;
+      color: rgba(170, 195, 175, 0.65);
+      letter-spacing: 0.03em;
+      line-height: 1.6;
+      transition: all 0.8s ease;
+    }
+
+    /* ═══ SCROLL-UNLOCK & LEARN MORE ═══════════════════════ */
+    body.scrollable {
+      overflow: auto;
+      overflow-x: hidden;
+      cursor: default;
+    }
+
+    body.scrollable #cursor {
+      display: none;
+    }
+
+    #experience-anchor {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100vh;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    #ending-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 0.1) 40%, transparent 70%);
+      opacity: 0;
+      transition: opacity 2s ease;
+    }
+
+    #ending-overlay.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .ending-text {
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 300;
+      font-style: italic;
+      color: rgba(210, 215, 210, 0);
+      font-size: clamp(1.1rem, 2vw, 1.5rem);
+      letter-spacing: 0.08em;
+      text-align: center;
+      transition: color 3.5s ease;
+      margin-bottom: 3rem;
+      text-shadow: 0 1px 30px rgba(0, 0, 0, 0.6);
+    }
+
+    .ending-text.visible {
+      color: rgba(210, 215, 210, 0.7);
+    }
+
+    .ending-cta {
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 400;
+      font-size: 0.8rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: rgba(200, 208, 200, 0.75);
+      background: rgba(200, 208, 200, 0.04);
+      border: 1px solid rgba(200, 208, 200, 0.12);
+      padding: 1rem 3rem;
+      cursor: none;
+      pointer-events: auto;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
+    }
+
+    .ending-cta.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .ending-cta:hover {
+      background: rgba(200, 208, 200, 0.08);
+      border-color: rgba(200, 208, 200, 0.25);
+      color: rgba(220, 225, 220, 0.9);
+    }
+
+    .ending-counter {
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 300;
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+      color: rgba(200, 208, 200, 0);
+      text-transform: uppercase;
+      margin-bottom: 2.5rem;
+      transition: color 2.5s ease;
+    }
+
+    .ending-counter.visible {
+      color: rgba(200, 208, 200, 0.35);
+    }
+
+    /* ═══ APPLE EDITORIAL GALLERY ══════════════════════════ */
+    .editorial {
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      background: #fff;
+      color: #1d1d1f;
+    }
+
+    .editorial .ed-container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 0 2rem;
+    }
+
+    .editorial .ed-container-wide {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 2rem;
+    }
+
+    .editorial .ed-section {
+      padding: 7rem 0;
+    }
+
+    .editorial .ed-divider {
+      width: 100%;
+      max-width: 980px;
+      height: 1px;
+      background: #d2d2d7;
+      margin: 0 auto;
+    }
+
+    .editorial .ed-placeholder {
+      width: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .editorial .ed-placeholder img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 12px;
+    }
+
+    .editorial .ed-placeholder span {
+      display: none;
+    }
+
+    .editorial .ed-text {
+      max-width: 680px;
+      margin-top: 3.5rem;
+    }
+
+    .editorial .ed-subhead {
+      font-size: 0.9rem;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #86868b;
+      margin-bottom: 1rem;
+    }
+
+    .editorial .ed-headline {
+      font-size: clamp(1.8rem, 4vw, 3rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.12;
+      color: #1d1d1f;
+      margin-bottom: 1.5rem;
+    }
+
+    .editorial .ed-body {
+      font-size: clamp(1rem, 1.5vw, 1.25rem);
+      font-weight: 400;
+      line-height: 1.65;
+      color: #1d1d1f;
+      margin-bottom: 1rem;
+    }
+
+    .editorial .ed-body-muted {
+      font-size: clamp(0.95rem, 1.3vw, 1.125rem);
+      font-weight: 400;
+      line-height: 1.7;
+      color: #6e6e73;
+    }
+
+    .editorial .ed-mhaw {
+      background: #1a0554;
+      padding: 5rem 0;
+      margin: 0 -2rem;
+      padding-left: 2rem;
+      padding-right: 2rem;
+    }
+
+    .editorial .ed-mhaw-inner {
+      max-width: 900px;
+      margin: 0 auto;
+      display: flex;
+      align-items: flex-start;
+      gap: 4rem;
+    }
+
+    .editorial .ed-mhaw-content {
+      flex: 1;
+    }
+
+    .editorial .ed-mhaw-date {
+      font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+      font-size: clamp(1.4rem, 2.5vw, 2rem);
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 1.5rem;
+    }
+
+    .editorial .ed-mhaw p {
+      font-size: clamp(0.9rem, 1.2vw, 1.05rem);
+      line-height: 1.75;
+      color: rgba(255, 255, 255, 0.8);
+      margin-bottom: 1.2rem;
+      max-width: 480px;
+    }
+
+    .editorial .ed-mhaw p strong {
+      color: #ffffff;
+    }
+
+    .editorial .ed-mhaw-logo-wrap {
+      flex-shrink: 0;
+      width: 280px;
+    }
+
+    .editorial .ed-mhaw-logo-wrap img {
+      width: 100%;
+      height: auto;
+    }
+
+    .editorial .ed-mhaw-cta {
+      display: inline-block;
+      margin-top: 1.5rem;
+      padding: 0.85rem 2rem;
+      font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: #1a0554;
+      background: #d4a843;
+      border: none;
+      border-radius: 2px;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.3s ease;
+    }
+
+    .editorial .ed-mhaw-cta:hover {
+      background: #e0b84f;
+    }
+
+    /* ─── SHARE / CLOSING SECTION ───────────────────────── */
+    .editorial .ed-closing {
+      padding: 6rem 0;
+      text-align: center;
+    }
+
+    .editorial .ed-closing h2 {
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 300;
+      font-style: italic;
+      font-size: clamp(1.3rem, 2.5vw, 2rem);
+      color: #1d1d1f;
+      margin-bottom: 1.5rem;
+      line-height: 1.5;
+    }
+
+    .editorial .ed-closing p {
+      max-width: 520px;
+      margin: 0 auto 2.5rem;
+      font-size: clamp(0.9rem, 1.2vw, 1.05rem);
+      line-height: 1.75;
+      color: #6e6e73;
+    }
+
+    .editorial .ed-closing-cta {
+      display: inline-block;
+      padding: 1rem 3rem;
+      font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #1d1d1f;
+      background: none;
+      border: 1px solid #d2d2d7;
+      border-radius: 2px;
+      text-decoration: none;
+      transition: all 0.3s ease;
+    }
+
+    .editorial .ed-closing-cta:hover {
+      border-color: #1d1d1f;
+      background: #1d1d1f;
+      color: #ffffff;
+    }
+
+    .editorial .ed-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 1.1rem;
+      font-weight: 500;
+      color: #0066cc;
+      text-decoration: none;
+      transition: color 0.3s ease;
+    }
+
+    .editorial .ed-link:hover {
+      color: #0077ed;
+      text-decoration: underline;
+    }
+
+    .editorial .ed-footer {
+      border-top: 1px solid #d2d2d7;
+      padding: 2rem 0;
+      text-align: center;
+      font-size: 0.8rem;
+      color: #86868b;
+    }
+
+    @media (max-width: 768px) {
+      .editorial .ed-mhaw-inner {
+        flex-direction: column;
+        gap: 2.5rem;
+      }
+
+      .editorial .ed-mhaw-logo-wrap {
+        width: 220px;
+        margin: 0 auto;
+      }
+    }
+
+    /* Scroll-reveal */
+    .ed-reveal {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.9s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+        transform 0.9s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    }
+
+    .ed-reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .ed-reveal-d1 {
+      transition-delay: 0.15s;
+    }
+
+    .ed-reveal-d2 {
+      transition-delay: 0.3s;
+    }
+
+    .ed-reveal-d3 {
+      transition-delay: 0.45s;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ─── DEVICE GATE ──────────────────────────────────────── -->
+  <div id="device-gate">
+    <div class="gate-title">This experience is designed for desktop.</div>
+    <div class="gate-message">Please visit on a laptop or desktop computer with a mouse for the full experience.</div>
+  </div>
+
+  <!-- ─── PRELOADER ────────────────────────────────────────── -->
+  <div id="preloader">
+    <div class="preloader-text" id="preloader-text">Preparing your morning</div>
+    <div class="progress-track" id="progress-track">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+    <div class="progress-percent" id="progress-percent">0%</div>
+  </div>
+
+  <!-- ─── INTRO LOOPING VIDEO ─────────────────────────────── -->
+  <div id="bg-video-wrapper">
+    <video id="bg-video" loop muted playsinline preload="auto">
+      <source src="rain_path_seamless_loop.mp4" type="video/mp4">
+    </video>
+  </div>
+
+  <!-- ─── EXPERIENCE VIDEO ────────────────────────────────── -->
+  <div id="experience-wrapper">
+    <video id="experience-video" muted playsinline preload="auto">
+      <source src="Morning-Check-v1.mp4" type="video/mp4">
+    </video>
+  </div>
+
+  <!-- ─── TRANSITION OVERLAYS ──────────────────────────────── -->
+  <div id="pause-overlay"></div>
+  <div id="transition-overlay"></div>
+
+  <!-- ─── ATMOSPHERIC LAYERS ──────────────────────────────── -->
+  <div id="atmosphere"></div>
+  <canvas id="rain-curtain" class="rain-canvas"></canvas>
+  <canvas id="rain-far" class="rain-canvas"></canvas>
+  <canvas id="rain-mid" class="rain-canvas"></canvas>
+  <canvas id="rain-near" class="rain-canvas"></canvas>
+  <canvas id="splashes" class="rain-canvas"></canvas>
+  <canvas id="mist-layer" class="rain-canvas"></canvas>
+
+  <!-- ─── OVERLAYS ────────────────────────────────────────── -->
+  <div id="vignette"></div>
+  <div id="grain"></div>
+  <div id="cursor"></div>
+
+  <!-- ─── INTRO CONTENT ───────────────────────────────────── -->
+  <div id="content-overlay">
+    <div class="intro-text" id="intro-text">Every morning, rain or shine.</div>
+    <button class="cta-button" id="cta-button">Start Your Morning Check</button>
+    <div class="audio-hint" id="audio-hint">🔊 For the best experience, turn your sound on</div>
+  </div>
+
+  <!-- ─── PLANT DIAGNOSTIC PANEL ──────────────────────────── -->
+  <div id="plant-panel">
+    <div class="panel">
+      <div class="panel-header">Plant Diagnostic</div>
+      <div class="panel-title">Greenhouse — Morning Reading</div>
+
+      <div class="reading-row" id="row-moisture">
+        <span class="reading-label"><span class="reading-icon">💧</span> Soil Moisture</span>
+        <span class="reading-value" id="val-moisture">—</span>
+      </div>
+      <div class="reading-row" id="row-temp">
+        <span class="reading-label"><span class="reading-icon">🌡</span> Temperature</span>
+        <span class="reading-value" id="val-temp">—</span>
+      </div>
+      <div class="reading-row" id="row-weather">
+        <span class="reading-label"><span class="reading-icon">🌧</span> Weather</span>
+        <span class="reading-value" id="val-weather">—</span>
+      </div>
+      <div class="reading-row" id="row-light">
+        <span class="reading-label"><span class="reading-icon">☁</span> Light</span>
+        <span class="reading-value" id="val-light">—</span>
+      </div>
+
+      <div class="panel-status" id="panel-status">
+        <div class="status-text" id="status-text"></div>
+      </div>
+
+      <div class="step-action" id="step-action">
+        <button class="step-btn" id="step-btn"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── ENDING OVERLAY ──────────────────────────────── -->
+  <div id="ending-overlay">
+    <div class="ending-text" id="ending-text">Sometimes, the check isn’t for the plant.</div>
+    <div class="ending-counter" id="ending-counter"></div>
+    <button class="ending-cta" id="ending-cta">Learn More</button>
+  </div>
+
+  <!-- ─── SPACER (pushes editorial below the fixed experience) ── -->
+  <div id="experience-anchor" style="height:100vh;"></div>
+
+  <!-- ═══ EDITORIAL GALLERY ══════════════════════════════════ -->
+  <div class="editorial" id="editorial-start">
+
+    <section class="ed-section">
+      <div class="ed-container-wide">
+        <div class="ed-placeholder ed-placeholder-man ed-reveal">
+          <img src="man-static.jpeg" alt="The Man">
+        </div>
+      </div>
+      <div class="ed-container">
+        <div class="ed-text">
+          <p class="ed-subhead ed-reveal ed-reveal-d1">The Concept</p>
+          <h2 class="ed-headline ed-reveal ed-reveal-d1">Every morning,<br>rain or shine.</h2>
+          <p class="ed-body ed-reveal ed-reveal-d2">
+            The Morning Check is a meditation on routine — the quiet, unremarkable act of
+            stepping outside each day to tend to something growing. It's a metaphor for the
+            care we extend to ourselves and to each other: small, repeated, often invisible.
+          </p>
+          <p class="ed-body-muted ed-reveal ed-reveal-d3">
+            The man walks the same path every morning. Through rain, through grey light,
+            through the weight of whatever the day carries. The ritual isn't grand. It's a
+            greenhouse at the end of a garden. A plant that needs checking. But in that
+            repetition lives something essential — the proof that showing up matters, even
+            when no one is watching.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <div class="ed-divider"></div>
+
+    <section class="ed-section">
+      <div class="ed-container-wide">
+        <div class="ed-placeholder ed-placeholder-greenhouse ed-reveal">
+          <img src="greenhouse-static.jpeg" alt="The Greenhouse">
+        </div>
+      </div>
+      <div class="ed-container">
+        <div class="ed-text">
+          <p class="ed-subhead ed-reveal ed-reveal-d1">How It Works</p>
+          <h2 class="ed-headline ed-reveal ed-reveal-d1">A plant that<br>tells you how it feels.</h2>
+          <p class="ed-body ed-reveal ed-reveal-d2">
+            Inside the greenhouse, a capacitive soil moisture sensor is connected to an
+            ESP32 microcontroller — a tiny, WiFi-enabled board that costs less than a
+            coffee. It measures the plant's environment in real time — soil hydration,
+            ambient temperature, and humidity — translating the invisible needs of a
+            living thing into data you can read.
+          </p>
+          <p class="ed-body-muted ed-reveal ed-reveal-d3">
+            Every fifteen minutes, the sensor wakes, takes a reading, and sends it to a
+            lightweight cloud endpoint over WiFi. The system also pulls live weather data
+            from the Open-Meteo API, layering local conditions — rainfall, cloud cover,
+            forecast — onto the sensor readings. Together, they form a complete picture:
+            not just what the plant needs now, but what it's likely to need next.
+            Technology in service of something ancient and simple — paying attention.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <div class="ed-divider"></div>
+
+    <section class="ed-mhaw">
+      <div class="ed-mhaw-inner">
+        <div class="ed-mhaw-content">
+          <h2 class="ed-mhaw-date ed-reveal">11 – 17 May 2026</h2>
+          <p class="ed-reveal ed-reveal-d1">
+            This Mental Health Awareness Week we're asking people to join us in
+            taking <strong>action</strong> to support good mental health.
+          </p>
+          <p class="ed-reveal ed-reveal-d2">
+            Even small actions can help us feel hopeful and less powerless. And
+            while our individual actions matter, when we come together we are
+            even more powerful.
+          </p>
+          <a class="ed-mhaw-cta ed-reveal ed-reveal-d3"
+            href="https://www.mentalhealth.org.uk/our-work/public-engagement/mental-health-awareness-week"
+            target="_blank" rel="noopener noreferrer">
+            Get Involved
+          </a>
+        </div>
+        <div class="ed-mhaw-logo-wrap ed-reveal ed-reveal-d1">
+          <img src="mh-logo.png" alt="Mental Health Awareness Week – 11-17 May 2026">
+        </div>
+      </div>
+    </section>
+
+    <div class="ed-divider"></div>
+
+    <section class="ed-closing">
+      <div class="ed-container">
+        <h2 class="ed-reveal">Notice someone's quiet routine.<br>It might mean more than you think.</h2>
+        <p class="ed-reveal ed-reveal-d1">
+          Everyone has a morning check — a small act of showing up, even when it's hard.
+          If you recognise that in someone you know, share this with them.
+          Sometimes the most powerful thing you can do is simply say: I see you.
+        </p>
+        <a class="ed-closing-cta ed-reveal ed-reveal-d2"
+          href="https://www.mentalhealth.org.uk/our-work/public-engagement/mental-health-awareness-week" target="_blank"
+          rel="noopener noreferrer">
+          Visit Mental Health Awareness Week
+        </a>
+      </div>
+    </section>
+
+    <div class="ed-footer">
+      <div class="ed-container">
+        <p>The Morning Check — Created in support of Mental Health Awareness Week 2026</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ═══════════════════════════════════════════════════════════
+    // STATE
+    // ═══════════════════════════════════════════════════════════
+    const S = {
+      mx: window.innerWidth / 2,
+      my: window.innerHeight / 2,
+      windX: 0,
+      windTargetX: 0,
+      windGust: 0,
+      w: window.innerWidth,
+      h: window.innerHeight,
+      dpr: Math.min(window.devicePixelRatio, 2),
+      t: 0,
+      phase: 'intro',
+      parallaxX: 0,
+      parallaxY: 0,
+      targetParallaxX: 0,
+      targetParallaxY: 0,
+      sensitivity: 2.8,
+      lerpFactor: 0.035,
+      pauseTriggered: false,
+      fadeStarted: false,
+      checkStep: 0,
+      rainIntensity: 1.0,
+      targetRainIntensity: 1.0
+    };
+
+    const PAUSE_AT = 50;
+    const FADE_START = 47.5; // Start fading audio 2.5s before pause
+
+    // ═══════════════════════════════════════════════════════════
+    // DOM REFS
+    // ═══════════════════════════════════════════════════════════
+    const cursor = document.getElementById('cursor');
+    const bgWrapper = document.getElementById('bg-video-wrapper');
+    const bgVideo = document.getElementById('bg-video');
+    const expWrapper = document.getElementById('experience-wrapper');
+    const expVideo = document.getElementById('experience-video');
+    const contentOverlay = document.getElementById('content-overlay');
+    const introText = document.getElementById('intro-text');
+    const ctaButton = document.getElementById('cta-button');
+    const plantPanel = document.getElementById('plant-panel');
+    const stepAction = document.getElementById('step-action');
+    const stepBtn = document.getElementById('step-btn');
+    const panelStatus = document.getElementById('panel-status');
+    const statusText = document.getElementById('status-text');
+    const pauseOverlay = document.getElementById('pause-overlay');
+    const transitionOverlay = document.getElementById('transition-overlay');
+
+    // ═══════════════════════════════════════════════════════════
+    // CURSOR & MOUSE
+    // ═══════════════════════════════════════════════════════════
+    document.addEventListener('mousemove', (e) => {
+      S.mx = e.clientX;
+      S.my = e.clientY;
+      cursor.style.left = e.clientX + 'px';
+      cursor.style.top = e.clientY + 'px';
+
+      const normX = (e.clientX / S.w - 0.5) * 2;
+      const normY = (e.clientY / S.h - 0.5) * 2;
+
+      S.windTargetX = normX * 4;
+      S.targetParallaxX = -normX * S.sensitivity;
+      S.targetParallaxY = -normY * S.sensitivity * 0.6;
+    });
+
+    document.addEventListener('mouseleave', () => {
+      S.windTargetX = 0;
+      S.targetParallaxX = 0;
+      S.targetParallaxY = 0;
+    });
+
+    // ═══════════════════════════════════════════════════════════
+    // CANVAS SETUP
+    // ═══════════════════════════════════════════════════════════
+    function setupCanvas(id) {
+      const c = document.getElementById(id);
+      const ctx = c.getContext('2d');
+      c.width = S.w * S.dpr;
+      c.height = S.h * S.dpr;
+      c.style.width = S.w + 'px';
+      c.style.height = S.h + 'px';
+      ctx.scale(S.dpr, S.dpr);
+      return { c, ctx };
+    }
+
+    let curtain = setupCanvas('rain-curtain');
+    let farLayer = setupCanvas('rain-far');
+    let midLayer = setupCanvas('rain-mid');
+    let nearLayer = setupCanvas('rain-near');
+    let splashLayer = setupCanvas('splashes');
+    let mistCanvas = setupCanvas('mist-layer');
+
+    window.addEventListener('resize', () => {
+      S.w = window.innerWidth;
+      S.h = window.innerHeight;
+      curtain = setupCanvas('rain-curtain');
+      farLayer = setupCanvas('rain-far');
+      midLayer = setupCanvas('rain-mid');
+      nearLayer = setupCanvas('rain-near');
+      splashLayer = setupCanvas('splashes');
+      mistCanvas = setupCanvas('mist-layer');
+      initDrops();
+    });
+
+    // ═══════════════════════════════════════════════════════════
+    // RAIN SYSTEM
+    // ═══════════════════════════════════════════════════════════
+    function createDrop(layer) {
+      const d = {};
+      resetDrop(d, layer, true);
+      return d;
+    }
+
+    function resetDrop(d, layer, init = false) {
+      const configs = {
+        far: [8, 13, 15, 30, 0.3, 0.6, 0.04, 0.1],
+        mid: [14, 22, 20, 45, 0.5, 1.0, 0.06, 0.18],
+        near: [22, 34, 30, 70, 0.8, 1.8, 0.1, 0.3]
+      };
+      const c = configs[layer];
+      d.x = Math.random() * S.w * 1.6 - S.w * 0.3;
+      d.y = init ? Math.random() * -S.h * 1.5 : -Math.random() * 300 - 50;
+      d.speed = c[0] + Math.random() * (c[1] - c[0]);
+      d.length = c[2] + Math.random() * (c[3] - c[2]);
+      d.thickness = c[4] + Math.random() * (c[5] - c[4]);
+      d.opacity = c[6] + Math.random() * (c[7] - c[6]);
+      d.layer = layer;
+      d.drift = (Math.random() - 0.5) * 0.3;
+      d.bright = Math.random() > 0.92 ? 1.5 + Math.random() : 1.0;
+    }
+
+    let farDrops = [], midDrops = [], nearDrops = [];
+    const FAR_COUNT = 600, MID_COUNT = 400, NEAR_COUNT = 150;
+
+    function initDrops() {
+      farDrops = []; midDrops = []; nearDrops = [];
+      for (let i = 0; i < FAR_COUNT; i++) farDrops.push(createDrop('far'));
+      for (let i = 0; i < MID_COUNT; i++) midDrops.push(createDrop('mid'));
+      for (let i = 0; i < NEAR_COUNT; i++) nearDrops.push(createDrop('near'));
+    }
+    initDrops();
+
+    const splashes = [];
+    function addSplash(x, y, intensity) {
+      const count = 1 + Math.floor(Math.random() * 2);
+      for (let i = 0; i < count; i++) {
+        splashes.push({
+          x, y,
+          vx: (Math.random() - 0.5) * 2.5 * intensity,
+          vy: -Math.random() * 2 * intensity - 0.5,
+          life: 1, decay: 0.04 + Math.random() * 0.05,
+          size: 0.5 + Math.random() * 1.2 * intensity,
+          opacity: 0.12 + Math.random() * 0.08
+        });
+      }
+      if (Math.random() > 0.5) {
+        splashes.push({
+          x, y, vx: 0, vy: 0,
+          life: 1, decay: 0.03 + Math.random() * 0.02,
+          size: 1, opacity: 0.06 + Math.random() * 0.05,
+          ring: true, radius: 0.5
+        });
+      }
+    }
+
+    const mistBlobs = [];
+    for (let i = 0; i < 20; i++) {
+      mistBlobs.push({
+        x: Math.random() * S.w * 1.2 - S.w * 0.1,
+        y: Math.random() * S.h,
+        radius: 80 + Math.random() * 250,
+        opacity: 0.01 + Math.random() * 0.025,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+
+    const curtainStreaks = [];
+    for (let i = 0; i < 200; i++) {
+      curtainStreaks.push({
+        x: Math.random() * S.w,
+        width: 1 + Math.random() * 3,
+        opacity: 0.005 + Math.random() * 0.015,
+        speed: 1 + Math.random() * 3,
+        offset: Math.random() * S.h
+      });
+    }
+
+    let lightningAlpha = 0;
+    let nextLightning = 18000 + Math.random() * 30000;
+    let lightningTimer = 0;
+
+    function triggerLightning() {
+      lightningAlpha = 0.04 + Math.random() * 0.04;
+      setTimeout(() => { lightningAlpha = 0; }, 70);
+      if (Math.random() > 0.5) {
+        setTimeout(() => {
+          lightningAlpha = 0.02 + Math.random() * 0.03;
+          setTimeout(() => { lightningAlpha = 0; }, 45);
+        }, 130);
+      }
+      nextLightning = 20000 + Math.random() * 40000;
+      lightningTimer = 0;
+    }
+
+    let gustTimer = 0, nextGust = 5000 + Math.random() * 10000;
+
+    // ═══════════════════════════════════════════════════════════
+    // DRAW FUNCTIONS
+    // ═══════════════════════════════════════════════════════════
+    function drawRainLayer(ctx, drops, layer) {
+      ctx.clearRect(0, 0, S.w, S.h);
+      const windFactor = layer === 'far' ? 0.3 : layer === 'mid' ? 0.7 : 1.2;
+      for (let i = 0; i < drops.length; i++) {
+        const d = drops[i];
+        const wind = S.windX * windFactor + d.drift + S.windGust * windFactor * 0.5;
+        d.x += wind;
+        d.y += d.speed;
+        if (d.y > S.h + 20) {
+          if (layer === 'near' && Math.random() > 0.5) addSplash(d.x, S.h - 5 - Math.random() * 30, 1.2);
+          else if (layer === 'mid' && Math.random() > 0.75) addSplash(d.x, S.h - 5 - Math.random() * 20, 0.7);
+          resetDrop(d, layer);
+        }
+        if (d.x < -80 || d.x > S.w + 80) resetDrop(d, layer);
+        const opacity = d.opacity * d.bright;
+        ctx.beginPath();
+        ctx.moveTo(d.x - wind * 0.1, d.y);
+        ctx.lineTo(d.x + wind * 0.3, d.y + d.length);
+        ctx.strokeStyle = `rgba(185,200,215,${opacity})`;
+        ctx.lineWidth = d.thickness;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+        if (d.bright > 1.2) {
+          ctx.beginPath();
+          ctx.moveTo(d.x - wind * 0.1, d.y);
+          ctx.lineTo(d.x + wind * 0.3, d.y + d.length);
+          ctx.strokeStyle = `rgba(210,225,235,${opacity * 0.3})`;
+          ctx.lineWidth = d.thickness + 1.5;
+          ctx.stroke();
+        }
+      }
+    }
+
+    function drawCurtain(ctx) {
+      ctx.clearRect(0, 0, S.w, S.h);
+      for (let i = 0; i < curtainStreaks.length; i++) {
+        const s = curtainStreaks[i];
+        s.offset += s.speed;
+        if (s.offset > S.h * 2) s.offset = -S.h * 0.5;
+        const x = s.x + S.windX * 5;
+        const grad = ctx.createLinearGradient(x, 0, x, S.h);
+        grad.addColorStop(0, `rgba(160,175,185,0)`);
+        grad.addColorStop(0.2, `rgba(160,175,185,${s.opacity})`);
+        grad.addColorStop(0.7, `rgba(160,175,185,${s.opacity * 0.7})`);
+        grad.addColorStop(1, `rgba(160,175,185,0)`);
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x + S.windX * 2, S.h);
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = s.width;
+        ctx.stroke();
+      }
+    }
+
+    function drawSplashes(ctx) {
+      ctx.clearRect(0, 0, S.w, S.h);
+      for (let i = splashes.length - 1; i >= 0; i--) {
+        const s = splashes[i];
+        if (s.ring) {
+          s.radius += 0.8; s.life -= s.decay;
+          if (s.life <= 0) { splashes.splice(i, 1); continue; }
+          ctx.beginPath();
+          ctx.ellipse(s.x, s.y, s.radius * 1.5, s.radius * 0.4, 0, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(190,200,210,${s.opacity * s.life})`;
+          ctx.lineWidth = 0.5;
+          ctx.stroke();
+        } else {
+          s.x += s.vx; s.y += s.vy; s.vy += 0.12; s.life -= s.decay;
+          if (s.life <= 0) { splashes.splice(i, 1); continue; }
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.size * s.life, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(190,200,210,${s.opacity * s.life})`;
+          ctx.fill();
+        }
+      }
+    }
+
+    function drawMist(ctx) {
+      ctx.clearRect(0, 0, S.w, S.h);
+      for (let i = 0; i < mistBlobs.length; i++) {
+        const b = mistBlobs[i];
+        const drift = Math.sin(S.t * 0.0003 + b.phase) * 30;
+        const x = b.x + drift + S.windX * 15;
+        const y = b.y + Math.cos(S.t * 0.0002 + b.phase) * 10;
+        const grad = ctx.createRadialGradient(x, y, 0, x, y, b.radius);
+        grad.addColorStop(0, `rgba(150,160,155,${b.opacity})`);
+        grad.addColorStop(0.5, `rgba(140,150,145,${b.opacity * 0.5})`);
+        grad.addColorStop(1, `rgba(130,140,135,0)`);
+        ctx.beginPath();
+        ctx.arc(x, y, b.radius, 0, Math.PI * 2);
+        ctx.fillStyle = grad;
+        ctx.fill();
+      }
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // PARALLAX
+    // ═══════════════════════════════════════════════════════════
+    function updateParallax() {
+      S.parallaxX += (S.targetParallaxX - S.parallaxX) * S.lerpFactor;
+      S.parallaxY += (S.targetParallaxY - S.parallaxY) * S.lerpFactor;
+
+      // Shift videos INSIDE their containers (camera look-around effect)
+      const pxX = S.parallaxX * 5;
+      const pxY = S.parallaxY * 5;
+
+      bgVideo.style.transform = `translate(calc(-50% + ${pxX}px), calc(-50% + ${pxY}px))`;
+      expVideo.style.transform = `translate(calc(-50% + ${pxX}px), calc(-50% + ${pxY}px))`;
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // AUDIO FADE HELPERS
+    // ═══════════════════════════════════════════════════════════
+    let audioFadeRAF = null;
+
+    function fadeAudioTo(target, duration, callback) {
+      if (audioFadeRAF) cancelAnimationFrame(audioFadeRAF);
+      const start = expVideo.volume;
+      const startTime = performance.now();
+      function step(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / (duration * 1000), 1);
+        // Ease-out for natural feel
+        const eased = 1 - Math.pow(1 - progress, 3);
+        expVideo.volume = Math.min(1, Math.max(0, start + (target - start) * eased));
+        if (progress < 1) {
+          audioFadeRAF = requestAnimationFrame(step);
+        } else {
+          expVideo.volume = target;
+          audioFadeRAF = null;
+          if (callback) callback();
+        }
+      }
+      audioFadeRAF = requestAnimationFrame(step);
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // EXPERIENCE VIDEO — SOFT PAUSE AT TIMESTAMP + AUTO-CLOSE
+    // ═══════════════════════════════════════════════════════════
+    let wateringInterval = null; // track so we can clear on auto-close
+    let panelAutoCloseTriggered = false;
+
+    expVideo.addEventListener('timeupdate', () => {
+      const t = expVideo.currentTime;
+
+      // Start audio fade and visual dim 2.5s before pause
+      if (!S.fadeStarted && t >= FADE_START && t < PAUSE_AT) {
+        S.fadeStarted = true;
+        fadeAudioTo(0, 2.5);
+        pauseOverlay.classList.add('dimmed');
+        // Soften rain during transition
+        S.targetRainIntensity = 0.6;
+      }
+
+      // Pause at the mark
+      if (!S.pauseTriggered && t >= PAUSE_AT) {
+        S.pauseTriggered = true;
+        expVideo.pause();
+        startPlantCheck();
+      }
+
+      // Auto-close panel at 55 seconds
+      if (!panelAutoCloseTriggered && t >= 55) {
+        panelAutoCloseTriggered = true;
+        // Clear any remaining moisture animation
+        if (wateringInterval) {
+          clearInterval(wateringInterval);
+          wateringInterval = null;
+        }
+        // Close the panel
+        plantPanel.classList.remove('visible');
+        pauseOverlay.classList.remove('dimmed');
+        S.targetRainIntensity = 1.0;
+        S.phase = 'experience';
+        // Fade music back in
+        fadeAudioTo(1.0, 2);
+      }
+    });
+
+    // ═══════════════════════════════════════════════════════════
+    // DAILY CHECK COUNTER
+    // ═══════════════════════════════════════════════════════════
+    // Set this to your Cloudflare Worker URL when deployed, e.g.:
+    // const COUNTER_API = 'https://morning-check-counter.your-account.workers.dev';
+    const COUNTER_API = ''; // empty = localStorage fallback
+
+    let checkNumber = null;
+
+    function getTodayKey() {
+      return 'morning-check:' + new Date().toISOString().split('T')[0];
+    }
+
+    function incrementCheckCounter() {
+      if (COUNTER_API) {
+        // Real API — increment and store the check number
+        fetch(COUNTER_API + '/check', { method: 'POST' })
+          .then(r => r.json())
+          .then(data => { checkNumber = data.count; })
+          .catch(() => { checkNumber = incrementLocal(); });
+      } else {
+        // LocalStorage fallback
+        checkNumber = incrementLocal();
+      }
+    }
+
+    function incrementLocal() {
+      const key = getTodayKey();
+      const current = parseInt(localStorage.getItem(key) || '0', 10);
+      const next = current + 1;
+      localStorage.setItem(key, next.toString());
+      return next;
+    }
+
+    // Ending text + CTA at 1:04
+    let endingTextTriggered = false;
+
+    expVideo.addEventListener('timeupdate', () => {
+      const t = expVideo.currentTime;
+      if (!endingTextTriggered && t >= 64) {
+        endingTextTriggered = true;
+        const endingOverlay = document.getElementById('ending-overlay');
+        const endingText = document.getElementById('ending-text');
+        const endingCounter = document.getElementById('ending-counter');
+        const endingCta = document.getElementById('ending-cta');
+
+        endingOverlay.classList.add('visible');
+        setTimeout(() => endingText.classList.add('visible'), 300);
+
+        // Show the check counter
+        setTimeout(() => {
+          if (checkNumber) {
+            endingCounter.textContent = `You were morning check #${checkNumber} today.`;
+          } else {
+            endingCounter.textContent = 'You checked in today.';
+          }
+          endingCounter.classList.add('visible');
+        }, 2000);
+
+        setTimeout(() => endingCta.classList.add('visible'), 3500);
+      }
+    });
+
+    // Video ends — keep ending overlay visible
+    expVideo.addEventListener('ended', () => {
+      S.phase = 'ended';
+    });
+
+    // Ending CTA click — scroll to editorial
+    document.getElementById('ending-cta').addEventListener('click', () => {
+      document.getElementById('ending-overlay').classList.remove('visible');
+
+      // Hide all fixed experience elements
+      bgWrapper.style.display = 'none';
+      expWrapper.style.display = 'none';
+      document.getElementById('atmosphere').style.display = 'none';
+      document.getElementById('vignette').style.display = 'none';
+      document.getElementById('grain').style.display = 'none';
+      document.getElementById('pause-overlay').style.display = 'none';
+      document.querySelectorAll('.rain-canvas').forEach(c => c.style.display = 'none');
+
+      // Unhide editorial content and enable scrolling
+      document.body.classList.remove('experience-active');
+      document.body.classList.add('scrollable');
+
+      // Scroll to editorial content
+      setTimeout(() => {
+        document.getElementById('editorial-start').scrollIntoView({ behavior: 'smooth' });
+      }, 400);
+    });
+
+    // Scroll-reveal for editorial sections
+    const edRevealEls = document.querySelectorAll('.ed-reveal');
+    const edObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          edObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.15, rootMargin: '0px 0px -60px 0px' });
+    edRevealEls.forEach(el => edObserver.observe(el));
+
+    // ═══════════════════════════════════════════════════════════
+    // STAGED PLANT CHECK
+    // ═══════════════════════════════════════════════════════════
+    const sensorData = {
+      moisture: '28%',
+      temp: '11.4°C',
+      weather: 'Heavy rain — persistent',
+      light: 'Overcast — low diffused'
+    };
+
+    const checkSteps = [
+      {
+        // Step 0: Panel appears, prompt to check soil
+        action: () => {
+          plantPanel.classList.add('visible');
+          showStep('Check Soil');
+        }
+      },
+      {
+        // Step 1: Reveal moisture, prompt to check temperature
+        action: () => {
+          revealRow('row-moisture', 'val-moisture', sensorData.moisture);
+          showStep('Check Temperature');
+        }
+      },
+      {
+        // Step 2: Reveal temp, prompt to check conditions
+        action: () => {
+          revealRow('row-temp', 'val-temp', sensorData.temp);
+          showStep('Check Conditions');
+        }
+      },
+      {
+        // Step 3: Reveal weather + light, show status + water button
+        action: () => {
+          revealRow('row-weather', 'val-weather', sensorData.weather);
+          setTimeout(() => {
+            revealRow('row-light', 'val-light', sensorData.light);
+          }, 500);
+
+          setTimeout(() => {
+            statusText.textContent = 'Moisture low. Could use some attention.';
+            panelStatus.classList.add('visible');
+          }, 1200);
+
+          setTimeout(() => {
+            showStep('Water Plant');
+          }, 2000);
+        }
+      },
+      {
+        // Step 4: Water the plant — resume video + animate moisture up
+        action: () => {
+          // Hide button while animating
+          stepAction.classList.remove('visible');
+
+          const moistureVal = document.getElementById('val-moisture');
+          statusText.textContent = 'Watering...';
+
+          // Increment the daily check counter
+          incrementCheckCounter();
+
+          // Resume video immediately — the watering clip plays behind the panel
+          S.phase = 'experience';
+          expVideo.volume = 0;
+          expVideo.play();
+          fadeAudioTo(0.4, 1.5); // Subtle audio behind panel
+
+          // Animate moisture climbing
+          let current = 28;
+          const target = 58;
+          wateringInterval = setInterval(() => {
+            current += 1;
+            moistureVal.textContent = current + '%';
+            if (current >= target) {
+              clearInterval(wateringInterval);
+              wateringInterval = null;
+              moistureVal.classList.add('highlight');
+
+              setTimeout(() => {
+                statusText.textContent = 'That\'ll do for today.';
+              }, 600);
+
+              // Panel will auto-close at 55s via the timeupdate listener
+            }
+          }, 40);
+        }
+      }
+    ];
+
+    function startPlantCheck() {
+      S.phase = 'paused';
+      S.checkStep = 0;
+      // Moment of stillness — delay panel appearance
+      setTimeout(() => {
+        checkSteps[0].action();
+      }, 1500);
+    }
+
+    function showStep(label) {
+      stepBtn.textContent = label;
+      stepAction.classList.remove('visible');
+      // Brief delay before showing the next button
+      setTimeout(() => {
+        stepAction.classList.add('visible');
+      }, 400);
+    }
+
+    function revealRow(rowId, valId, value) {
+      const row = document.getElementById(rowId);
+      const val = document.getElementById(valId);
+      row.classList.add('visible');
+      // Tiny delay before the value appears for a "reading" feel
+      setTimeout(() => {
+        val.textContent = value;
+      }, 300);
+    }
+
+    // Step button click — advance through stages
+    stepBtn.addEventListener('click', () => {
+      S.checkStep++;
+      if (S.checkStep < checkSteps.length) {
+        checkSteps[S.checkStep].action();
+      }
+    });
+
+    // ═══════════════════════════════════════════════════════════
+    // SEAMLESS INTRO LOOP
+    // ═══════════════════════════════════════════════════════════
+    bgVideo.addEventListener('timeupdate', () => {
+      if (bgVideo.duration - bgVideo.currentTime < 0.1) {
+        bgVideo.currentTime = 0.01;
+      }
+    });
+
+    bgVideo.addEventListener('ended', () => {
+      bgVideo.currentTime = 0.01;
+      bgVideo.play();
+    });
+
+    // ═══════════════════════════════════════════════════════════
+    // CTA — START EXPERIENCE
+    // ═══════════════════════════════════════════════════════════
+    ctaButton.addEventListener('click', () => {
+      // Unlock the video on this user gesture
+      expVideo.play().then(() => expVideo.pause()).catch(() => { });
+
+      // Fade out intro text
+      contentOverlay.classList.add('hidden');
+
+      // Seamless crossfade after text fades
+      setTimeout(() => {
+        document.body.classList.add('experience-active');
+
+        // Start experience video and crossfade
+        S.phase = 'experience';
+        expVideo.currentTime = 0;
+        expVideo.muted = false;
+        expVideo.volume = 1;
+        expVideo.play();
+        expWrapper.classList.add('active');
+
+        // Fade out bg-video (experience is z-index 2, above bg)
+        bgWrapper.classList.add('hidden');
+      }, 1200);
+    });
+
+    // ═══════════════════════════════════════════════════════════
+    // MAIN LOOP
+    // ═══════════════════════════════════════════════════════════
+    let lastT = 0;
+
+    function loop(t) {
+      const dt = Math.min(t - lastT, 50);
+      lastT = t;
+      S.t = t;
+
+      // Lerp rain intensity toward target
+      S.rainIntensity += (S.targetRainIntensity - S.rainIntensity) * 0.02;
+
+      S.windX += (S.windTargetX - S.windX) * 0.02;
+
+      gustTimer += dt;
+      if (gustTimer > nextGust) {
+        S.windGust = (Math.random() - 0.3) * 3;
+        nextGust = 4000 + Math.random() * 12000;
+        gustTimer = 0;
+      }
+      S.windGust *= 0.995;
+
+      lightningTimer += dt;
+      // Only trigger lightning when rain is at full intensity
+      if (lightningTimer > nextLightning && S.rainIntensity > 0.9) triggerLightning();
+
+      const atm = document.getElementById('atmosphere');
+      if (lightningAlpha > 0) {
+        atm.style.background = `rgba(200,215,225,${lightningAlpha})`;
+      } else {
+        atm.style.background = '';
+      }
+
+      // Apply rain intensity as global alpha on canvases
+      curtain.ctx.globalAlpha = S.rainIntensity;
+      farLayer.ctx.globalAlpha = S.rainIntensity;
+      midLayer.ctx.globalAlpha = S.rainIntensity;
+      nearLayer.ctx.globalAlpha = S.rainIntensity;
+      splashLayer.ctx.globalAlpha = S.rainIntensity;
+      mistCanvas.ctx.globalAlpha = Math.min(S.rainIntensity + 0.2, 1); // Mist stays slightly visible
+
+      drawCurtain(curtain.ctx);
+      drawRainLayer(farLayer.ctx, farDrops, 'far');
+      drawRainLayer(midLayer.ctx, midDrops, 'mid');
+      drawRainLayer(nearLayer.ctx, nearDrops, 'near');
+      drawSplashes(splashLayer.ctx);
+      drawMist(mistCanvas.ctx);
+      updateParallax();
+
+      // Reset global alpha
+      curtain.ctx.globalAlpha = 1;
+      farLayer.ctx.globalAlpha = 1;
+      midLayer.ctx.globalAlpha = 1;
+      nearLayer.ctx.globalAlpha = 1;
+      splashLayer.ctx.globalAlpha = 1;
+      mistCanvas.ctx.globalAlpha = 1;
+
+      requestAnimationFrame(loop);
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // DEVICE CHECK — bail out on non-desktop
+    // ═══════════════════════════════════════════════════════════
+    const isDesktop = window.matchMedia('(min-width: 1025px) and (hover: hover) and (pointer: fine)').matches;
+    if (!isDesktop) {
+      // Kill all video loading
+      document.querySelectorAll('video').forEach(v => {
+        v.removeAttribute('preload');
+        v.removeAttribute('src');
+        v.load();
+      });
+      // Stop here — nothing else runs
+    } else {
+
+      // ═══════════════════════════════════════════════════════════
+      // PRELOADER — use native video buffering (works with file://)
+      // ═══════════════════════════════════════════════════════════
+      const preloader = document.getElementById('preloader');
+      const preloaderText = document.getElementById('preloader-text');
+      const progressTrack = document.getElementById('progress-track');
+      const progressFill = document.getElementById('progress-fill');
+      const progressPercent = document.getElementById('progress-percent');
+
+      // Fade in preloader elements
+      setTimeout(() => preloaderText.classList.add('visible'), 300);
+      setTimeout(() => {
+        progressTrack.classList.add('visible');
+        progressPercent.classList.add('visible');
+      }, 1000);
+
+      const videosToLoad = [bgVideo, expVideo];
+      const videoReady = [false, false];
+      let fakeProgress = 0;
+
+      // Simulate smooth progress while videos buffer
+      const progressInterval = setInterval(() => {
+        // Creep up to 90% while loading, hold there until actually ready
+        const allReady = videoReady.every(v => v);
+        const ceiling = allReady ? 100 : 90;
+
+        if (fakeProgress < ceiling) {
+          // Accelerate slightly as we go
+          const increment = allReady ? 3 : 0.3 + (fakeProgress / 200);
+          fakeProgress = Math.min(fakeProgress + increment, ceiling);
+        }
+
+        const display = Math.round(fakeProgress);
+        progressFill.style.width = display + '%';
+        progressPercent.textContent = display + '%';
+
+        if (fakeProgress >= 100) {
+          clearInterval(progressInterval);
+          onAllLoaded();
+        }
+      }, 50);
+
+      // Listen for each video to be ready
+      videosToLoad.forEach((vid, i) => {
+        function checkReady() {
+          videoReady[i] = true;
+        }
+
+        // canplaythrough means enough data to play without stopping
+        vid.addEventListener('canplaythrough', checkReady, { once: true });
+
+        // Fallback: if metadata loaded but canplaythrough is slow
+        vid.addEventListener('loadeddata', () => {
+          setTimeout(() => { videoReady[i] = true; }, 1000);
+        }, { once: true });
+
+        // Kick off loading
+        vid.load();
+      });
+
+      function onAllLoaded() {
+        // Brief hold at 100%
+        setTimeout(() => {
+          preloader.classList.add('hidden');
+
+          setTimeout(() => {
+            bgVideo.play().catch(() => { });
+
+            // Fade in intro
+            setTimeout(() => introText.classList.add('visible'), 800);
+            setTimeout(() => ctaButton.classList.add('visible'), 3500);
+            setTimeout(() => document.getElementById('audio-hint').classList.add('visible'), 4000);
+          }, 800);
+        }, 600);
+      }
+
+      // Start rain animation immediately (runs behind preloader)
+      requestAnimationFrame(loop);
+
+    } // end desktop-only block
+  </script>
+</body>
+
+</html>
